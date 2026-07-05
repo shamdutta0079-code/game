@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ayan Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-1: #2b1055;
+    --card: rgba(255,255,255,0.08);
+    --gold: #ffd166;
+    --coral: #ff6b6b;
+    --mint: #06d6a0;
+    --ink: #fdfaf6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    background: radial-gradient(circle at 20% 15%, #3a1c71 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, #ff6b6b 0%, transparent 40%),
+                linear-gradient(160deg, var(--bg-1), #1b0e38 60%, #120826);
+    font-family: 'Poppins', sans-serif;
+    color: var(--ink);
+    padding: 24px;
+    overflow-x: hidden;
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(2px 2px at 10% 20%, rgba(255,255,255,0.5) 0, transparent 60%),
+      radial-gradient(2px 2px at 80% 10%, rgba(255,255,255,0.4) 0, transparent 60%),
+      radial-gradient(1.5px 1.5px at 60% 70%, rgba(255,255,255,0.3) 0, transparent 60%),
+      radial-gradient(2px 2px at 30% 85%, rgba(255,255,255,0.4) 0, transparent 60%),
+      radial-gradient(1.5px 1.5px at 90% 55%, rgba(255,255,255,0.3) 0, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .eyebrow {
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  h1 {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: clamp(30px, 6vw, 46px);
+    margin: 0 0 4px;
+    text-align: center;
+    background: linear-gradient(90deg, var(--gold), var(--coral) 55%, #ff9a9e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 0.5px;
+  }
+  .subtitle {
+    text-align: center;
+    color: rgba(253,250,246,0.65);
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .players {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .players input {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    text-align: center;
+    width: 120px;
+    outline: none;
+  }
+  .players input:focus { border-color: var(--gold); }
+  .vs { font-family: 'Fredoka', sans-serif; color: var(--gold); font-weight: 600; }
+
+  .turn-badge {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 15px;
+    background: rgba(255,209,102,0.15);
+    border: 1px solid rgba(255,209,102,0.4);
+    color: var(--gold);
+    padding: 6px 18px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(10px);
+    border-radius: 32px;
+    padding: 36px 28px 30px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    z-index: 1;
+  }
+  .wheel-wrap {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    margin-bottom: 24px;
+  }
+  .hub {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 46px;
+    height: 46px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 30%, #fff, var(--gold) 55%, #d98c00 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px rgba(255,255,255,0.15), 0 4px 12px rgba(0,0,0,0.4);
+    z-index: 12;
+  }
+  .pointer {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-top: 30px solid var(--coral);
+    z-index: 11;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5));
+  }
+  canvas {
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px rgba(255,255,255,0.9), 0 0 0 10px rgba(255,209,102,0.4), 0 10px 30px rgba(0,0,0,0.4);
+    transition: transform 5s cubic-bezier(0.17, 0.67, 0.28, 1.32);
+    display: block;
+  }
+  #spinBtn {
+    padding: 15px 48px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, var(--coral), #ff9a3d);
+    color: #241026;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(255,107,107,0.4);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  }
+  #spinBtn:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 10px 26px rgba(255,107,107,0.55);
+  }
+  #spinBtn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+  #spinBtn:disabled { opacity: 0.55; cursor: not-allowed; filter: grayscale(0.2); }
+
+  .spins-left {
+    margin-top: 10px;
+    font-size: 12px;
+    color: rgba(253,250,246,0.55);
+  }
+
+  #result {
+    margin-top: 20px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    min-height: 36px;
+    text-align: center;
+    color: var(--mint);
+    text-shadow: 0 2px 10px rgba(6,214,160,0.4);
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  #result.show { opacity: 1; transform: translateY(0) scale(1); }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tool-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--ink);
+    padding: 9px 16px;
+    border-radius: 20px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .tool-btn:hover { background: rgba(255,255,255,0.18); transform: translateY(-1px); }
+
+  .history-panel {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 340px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    padding: 14px 18px;
+    z-index: 1;
+  }
+  .history-panel h3 {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 15px;
+    margin: 0 0 8px;
+    color: var(--gold);
+  }
+  #historyList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 160px;
+    overflow-y: auto;
+    font-size: 13px;
+  }
+  #historyList li {
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: space-between;
+  }
+  #historyList li:last-child { border-bottom: none; }
+  #historyList .empty { color: rgba(253,250,246,0.4); text-align: center; padding: 8px 0; }
+
+  footer {
+    margin-top: 20px;
+    font-size: 12px;
+    color: rgba(253,250,246,0.4);
+    text-align: center;
+    z-index: 1;
+  }
+
+  .confetti-piece {
+    position: fixed;
+    top: -10px;
+    width: 8px;
+    height: 14px;
+    z-index: 999;
+    pointer-events: none;
+    border-radius: 2px;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall {
+    to { transform: translateY(105vh) rotate(540deg); opacity: 0.9; }
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(20,10,40,0.95);
+    border: 1px solid rgba(255,209,102,0.4);
+    color: var(--ink);
+    padding: 10px 22px;
+    border-radius: 20px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 1000;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* settings modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,4,20,0.7);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #1b0e38;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 22px;
+    padding: 22px;
+    width: 100%;
+    max-width: 380px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal h3 {
+    font-family: 'Fredoka', sans-serif;
+    color: var(--gold);
+    margin: 0 0 14px;
+    text-align: center;
+  }
+  .opt-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .opt-row input[type="text"] {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--ink);
+    padding: 7px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  .opt-row .emoji-in { width: 46px; text-align: center; }
+  .opt-row .text-in { flex: 1; min-width: 0; }
+  .opt-row .del-btn {
+    background: rgba(255,107,107,0.2);
+    border: 1px solid rgba(255,107,107,0.4);
+    color: #ffb3b3;
+    border-radius: 10px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .modal-actions button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 14px;
+    border: none;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-save { background: var(--mint); color: #062b21; }
+  .btn-add { background: rgba(255,255,255,0.12); color: var(--ink); border: 1px solid rgba(255,255,255,0.25) !important; }
+  .btn-reset { background: rgba(255,107,107,0.2); color: #ffb3b3; border: 1px solid rgba(255,107,107,0.4) !important; }
+  .btn-close { background: transparent; color: rgba(253,250,246,0.6); border: 1px solid rgba(255,255,255,0.2) !important; }
+</style>
+</head>
+<body>
+  <div class="eyebrow">Party Wheel</div>
+  <h1>Welcome to Ayan Game</h1>
+  <div class="subtitle">চাকা ঘোরাও, দেখো কার পালা!</div>
+
+  <div class="players">
+    <input id="p1Name" type="text" value="Ayan" maxlength="14">
+    <span class="vs">VS</span>
+    <input id="p2Name" type="text" value="Bidwiya" maxlength="14">
+  </div>
+
+  <div class="turn-badge" id="turnBadge">🎯 Ayan-এর পালা</div>
+
+  <div class="stage">
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <div class="hub"></div>
+      <canvas id="wheel" width="320" height="320"></canvas>
+    </div>
+    <button id="spinBtn">Spin কর 🎉</button>
+    <div class="spins-left" id="spinsLeft"></div>
+    <div id="result"></div>
+
+    <div class="toolbar">
+      <button class="tool-btn" id="musicBtn">🔇 Music</button>
+      <button class="tool-btn" id="shareBtn">📤 Share</button>
+      <button class="tool-btn" id="settingsBtn">⚙️ Options</button>
+    </div>
+  </div>
+
+  <div class="history-panel">
+    <h3>🕘 History</h3>
+    <ul id="historyList"><li class="empty">এখনো কোনো spin হয়নি</li></ul>
+  </div>
+
+  <footer>Click Spin — ৫ সেকেন্ড পর ফলাফল দেখাবে</footer>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h3>Wheel Options Edit করো</h3>
+      <div id="optRows"></div>
+      <div class="modal-actions">
+        <button class="btn-add" id="addOptBtn">+ Add</button>
+        <button class="btn-reset" id="resetOptBtn">Reset</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-close" id="closeModalBtn">Cancel</button>
+        <button class="btn-save" id="saveOptBtn">Save & Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ---------- default options ---------- */
+const defaultOptions = [
+  { text: "Kiss", emoji: "😘", color: "#f72585" },
+  { text: "Hug", emoji: "🤗", color: "#ffb703" },
+  { text: "Marpit", emoji: "🥊", color: "#3a86ff" },
+  { text: "Chul Tanatani", emoji: "😤", color: "#8ac926" },
+  { text: "Momo", emoji: "🥟", color: "#ff6b6b" },
+  { text: "Puchka", emoji: "🌶️", color: "#c77dff" },
+  { text: "Ice-Cream", emoji: "🍦", color: "#4cc9f0" },
+  { text: "KitKat", emoji: "🍫", color: "#a0522d" },
+  { text: "Misti", emoji: "🍡", color: "#ff8fab" },
+  { text: "Try Again", emoji: "🔄", color: "#adb5bd" }
+];
+let options = JSON.parse(JSON.stringify(defaultOptions));
+const palette = ["#f72585","#ffb703","#3a86ff","#8ac926","#ff6b6b","#c77dff","#4cc9f0","#a0522d","#ff8fab","#adb5bd","#06d6a0","#ffd166"];
+
+/* ---------- canvas wheel ---------- */
+const dpr = window.devicePixelRatio || 1;
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const size = 320;
+function setupCanvas() {
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + "px";
+  canvas.style.height = size + "px";
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.scale(dpr, dpr);
+}
+setupCanvas();
+
+const radius = size / 2;
+
+function drawWheel() {
+  const numSegments = options.length;
+  const arc = (2 * Math.PI) / numSegments;
+  ctx.clearRect(0, 0, size, size);
+  for (let i = 0; i < numSegments; i++) {
+    const angle = i * arc;
+    ctx.beginPath();
+    ctx.moveTo(radius, radius);
+    ctx.arc(radius, radius, radius, angle, angle + arc);
+    ctx.closePath();
+    ctx.fillStyle = options[i].color;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(radius, radius);
+    ctx.rotate(angle + arc / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#1e1030";
+    const fontSize = numSegments > 10 ? 9.5 : numSegments > 6 ? 11 : 14;
+    ctx.font = "600 " + fontSize + "px Poppins, sans-serif";
+    ctx.fillText(options[i].emoji + " " + options[i].text, radius - 18, 5);
+    ctx.restore();
+  }
+}
+drawWheel();
+
+/* ---------- state (in-memory only, resets on page reload) ---------- */
+let currentRotation = 0;
+let spinning = false;
+let turn = 1; // 1 or 2
+const maxSpins = 20;
+let spinsUsed = 0;
+let history = [];
+let musicOn = false;
+
+const spinBtn = document.getElementById("spinBtn");
+const resultDiv = document.getElementById("result");
+const turnBadge = document.getElementById("turnBadge");
+const spinsLeftDiv = document.getElementById("spinsLeft");
+const historyList = document.getElementById("historyList");
+const p1Input = document.getElementById("p1Name");
+const p2Input = document.getElementById("p2Name");
+const toast = document.getElementById("toast");
+
+function currentPlayerName() {
+  return turn === 1 ? (p1Input.value.trim() || "Player 1") : (p2Input.value.trim() || "Player 2");
+}
+function updateTurnBadge() {
+  turnBadge.textContent = "🎯 " + currentPlayerName() + "-এর পালা";
+}
+function updateSpinsLeft() {
+  spinsLeftDiv.textContent = "Spins left this session: " + (maxSpins - spinsUsed) + "/" + maxSpins;
+}
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+p1Input.addEventListener("input", updateTurnBadge);
+p2Input.addEventListener("input", updateTurnBadge);
+updateTurnBadge();
+updateSpinsLeft();
+
+/* ---------- sound (Web Audio, no external files) ---------- */
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTick() {
+  try {
+    const ac = getAudioCtx();
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = "square";
+    o.frequency.value = 700;
+    g.gain.setValueAtTime(0.06, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.06);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.06);
+  } catch(e) {}
+}
+function playTada() {
+  try {
+    const ac = getAudioCtx();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = "triangle";
+      o.frequency.value = freq;
+      const start = ac.currentTime + idx * 0.09;
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+      o.connect(g); g.connect(ac.destination);
+      o.start(start); o.stop(start + 0.4);
+    });
+  } catch(e) {}
+}
+
+/* background ambient music loop (simple arpeggio, muted by default) */
+let musicTimer = null;
+const musicNotes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
+let musicStep = 0;
+function musicTick() {
+  if (!musicOn) return;
+  try {
+    const ac = getAudioCtx();
+    const freq = musicNotes[musicStep % musicNotes.length];
+    musicStep++;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = "sine";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.045, ac.currentTime + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.4);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.42);
+  } catch(e) {}
+}
+const musicBtn = document.getElementById("musicBtn");
+musicBtn.addEventListener("click", () => {
+  musicOn = !musicOn;
+  musicBtn.textContent = musicOn ? "🔊 Music" : "🔇 Music";
+  if (musicOn) {
+    getAudioCtx();
+    if (musicTimer) clearInterval(musicTimer);
+    musicTimer = setInterval(musicTick, 450);
+  } else if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+});
+
+/* ---------- confetti ---------- */
+function launchConfetti() {
+  const colors = ["#ffd166", "#ff6b6b", "#06d6a0", "#4d96ff", "#c77dff", "#ff8fab"];
+  for (let i = 0; i < 40; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDuration = 2 + Math.random() * 1.5 + "s";
+    piece.style.opacity = 0.7 + Math.random() * 0.3;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 3600);
+  }
+}
+
+/* ---------- history ---------- */
+let lastResultText = "";
+function addHistory(player, opt) {
+  history.unshift({ player, opt });
+  if (history.length > 12) history.pop();
+  renderHistory();
+}
+function renderHistory() {
+  if (history.length === 0) {
+    historyList.innerHTML = '<li class="empty">এখনো কোনো spin হয়নি</li>';
+    return;
+  }
+  historyList.innerHTML = history.map(h =>
+    `<li><span>${h.player}</span><span>${h.opt.emoji} ${h.opt.text}</span></li>`
+  ).join("");
+}
+
+/* ---------- spin logic ---------- */
+let tickInterval = null;
+
+spinBtn.addEventListener("click", () => {
+  if (spinning) return;
+  if (spinsUsed >= maxSpins) {
+    showToast("এই সেশনে spin শেষ! Page reload করে আবার খেলো ✨");
+    return;
+  }
+  spinning = true;
+  spinBtn.disabled = true;
+  resultDiv.classList.remove("show");
+  resultDiv.textContent = "";
+
+  getAudioCtx();
+  let tickSpeed = 60;
+  tickInterval = setInterval(playTick, tickSpeed);
+
+  const numSegments = options.length;
+  const winningIndex = Math.floor(Math.random() * numSegments);
+  const degPerSeg = 360 / numSegments;
+  const segMiddle = winningIndex * degPerSeg + degPerSeg / 2;
+  const targetAngle = 270 - segMiddle;
+
+  const extraSpins = 6 + Math.floor(Math.random() * 3);
+  const finalRotation = currentRotation + extraSpins * 360 + ((targetAngle - (currentRotation % 360)) + 360) % 360;
+
+  currentRotation = finalRotation;
+  canvas.style.transform = `rotate(${finalRotation}deg)`;
+
+  setTimeout(() => {
+    clearInterval(tickInterval);
+    const player = currentPlayerName();
+    const opt = options[winningIndex];
+    lastResultText = "🎉 " + player + " পেলো: " + opt.emoji + " " + opt.text + " 🎉";
+    resultDiv.textContent = lastResultText;
+    resultDiv.classList.add("show");
+    launchConfetti();
+    playTada();
+    if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
+
+    addHistory(player, opt);
+    spinsUsed++;
+    updateSpinsLeft();
+
+    turn = turn === 1 ? 2 : 1;
+    updateTurnBadge();
+
+    spinning = false;
+    spinBtn.disabled = false;
+  }, 5000);
+});
+
+/* ---------- share ---------- */
+document.getElementById("shareBtn").addEventListener("click", async () => {
+  const text = lastResultText ? lastResultText.replace(/🎉/g, "").trim() : "Ayan Game খেলছি! চলো তুমিও খেলো 🎡";
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Ayan Game", text });
+    } catch(e) {}
+  } else {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Copied! এখন paste করে পাঠাও 📋");
+    } catch(e) {
+      showToast(text);
+    }
+  }
+});
+
+/* ---------- settings modal (custom options editor) ---------- */
+const modalOverlay = document.getElementById("modalOverlay");
+const optRows = document.getElementById("optRows");
+let draftOptions = [];
+
+function openModal() {
+  draftOptions = JSON.parse(JSON.stringify(options));
+  renderOptRows();
+  modalOverlay.classList.add("open");
+}
+function closeModal() { modalOverlay.classList.remove("open"); }
+
+function renderOptRows() {
+  optRows.innerHTML = "";
+  draftOptions.forEach((opt, idx) => {
+    const row = document.createElement("div");
+    row.className = "opt-row";
+    row.innerHTML = `
+      <input type="text" class="emoji-in" value="${opt.emoji}" data-idx="${idx}" data-field="emoji" maxlength="4">
+      <input type="text" class="text-in" value="${opt.text}" data-idx="${idx}" data-field="text" maxlength="20">
+      <button class="del-btn" data-idx="${idx}">✕</button>
+    `;
+    optRows.appendChild(row);
+  });
+  optRows.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", (e) => {
+      const idx = +e.target.dataset.idx;
+      const field = e.target.dataset.field;
+      draftOptions[idx][field] = e.target.value;
+    });
+  });
+  optRows.querySelectorAll(".del-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const idx = +e.target.dataset.idx;
+      if (draftOptions.length <= 2) {
+        showToast("অন্তত ২টা option থাকা দরকার");
+        return;
+      }
+      draftOptions.splice(idx, 1);
+      renderOptRows();
+    });
+  });
+}
+
+document.getElementById("settingsBtn").addEventListener("click", openModal);
+document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+document.getElementById("addOptBtn").addEventListener("click", () => {
+  if (draftOptions.length >= 16) {
+    showToast("সর্বোচ্চ ১৬টা option রাখা যাবে");
+    return;
+  }
+  draftOptions.push({ text: "New", emoji: "⭐", color: palette[draftOptions.length % palette.length] });
+  renderOptRows();
+});
+document.getElementById("resetOptBtn").addEventListener("click", () => {
+  draftOptions = JSON.parse(JSON.stringify(defaultOptions));
+  renderOptRows();
+});
+document.getElementById("saveOptBtn").addEventListener("click", () => {
+  const cleaned = draftOptions
+    .map(o => ({ text: (o.text || "").trim() || "?", emoji: (o.emoji || "⭐").trim(), color: o.color }))
+    .filter(o => o.text.length > 0);
+  if (cleaned.length < 2) {
+    showToast("অন্তত ২টা option দরকার");
+    return;
+  }
+  options = cleaned.map((o, i) => ({ ...o, color: o.color || palette[i % palette.length] }));
+  drawWheel();
+  closeModal();
+  showToast("Options আপডেট হয়ে গেছে ✅");
+});
+modalOverlay.addEventListener("click", (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+</script>
+</body>
+</html>
